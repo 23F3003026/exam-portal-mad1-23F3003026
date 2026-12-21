@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit Examination" if exam else "New Examination" }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">
+      {% if exam %}✏️ Edit Examination{% else %}📝 New Examination{% endif %}
+    </h2>
+    <p class="text-muted small mb-0">
+      {% if exam %}
+        Updating: <strong>{{ exam.name }}</strong>
+      {% else %}
+        Fill in the details to create a new examination.
+      {% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('admin_examinations') }}" class="btn btn-outline-secondary">← Back to Examinations</a>
+</div>
+
+<form method="post">
+<div class="row g-3">
+
+  <!-- ============ LEFT COLUMN ============ -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-primary text-white"><strong>Basic Details</strong></div>
+      <div class="card-body">
+
+        <div class="mb-3">
+          <label class="form-label">Examination Name <span class="text-danger">*</span></label>
+          <input name="name" class="form-control" required maxlength="150"
+                 value="{{ form.get('name') if form.get('name') is not none else (exam.name if exam else '') }}"
+                 placeholder="e.g. CS101 Midterm Viva">
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Course <span class="text-danger">*</span></label>
+            <select name="course_id" class="form-select" required>
+              <option value="">— Select Course —</option>
+              {% for c in courses %}
+                {% set selected_id = form.get('course_id') if form.get('course_id') is not none else (exam.course_id if exam else '') %}
+                <option value="{{ c.id }}" {% if selected_id|string == c.id|string %}selected{% endif %}>
+                  {{ c.code }} — {{ c.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Type <span class="text-danger">*</span></label>
+            <select name="exam_type" class="form-select" required>
+              {% set cur_type = form.get('exam_type') if form.get('exam_type') is not none else (exam.exam_type if exam else 'Viva') %}
+              {% for t in ["Viva", "Practical", "Project Demo", "Assessment"] %}
+                <option value="{{ t }}" {% if cur_type == t %}selected{% endif %}>{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Duration (minutes) <span class="text-danger">*</span></label>
+            <input name="duration" type="number" min="1" max="480" class="form-control" required
+                   value="{{ form.get('duration') if form.get('duration') is not none else (exam.duration if exam else 30) }}">
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Maximum Marks <span class="text-danger">*</span></label>
+            <input name="max_marks" type="number" min="1" max="1000" class="form-control" required
+                   value="{{ form.get('max_marks') if form.get('max_marks') is not none else (exam.max_marks if exam else 100) }}">
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RIGHT COLUMN ============ -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-secondary text-white"><strong>Status</strong></div>
+      <div class="card-body">
+        {% set cur_status = form.get('status') if form.get('status') is not none else (exam.status if exam else 'Draft') %}
+        <select name="status" class="form-select">
+          {% for s in ["Draft", "Slot Creation", "Booking Open", "Closed", "Completed"] %}
+            <option value="{{ s }}" {% if cur_status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <div class="form-text mt-2">
+          <strong>Draft</strong> → not visible anywhere.<br>
+          <strong>Slot Creation</strong> → examiners can create slots.<br>
+          <strong>Booking Open</strong> → students can book.<br>
+          <strong>Closed</strong> → no more changes.<br>
+          <strong>Completed</strong> → evaluations done.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ DATES (FULL WIDTH) ============ -->
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-info text-dark"><strong>📅 Timelines</strong></div>
+  <div class="card-body">
+
+    <div class="alert alert-light small mb-3">
+      <strong>Required order:</strong>
+      <code>Slot Start</code> &lt;
+      <code>Slot End</code> &lt;
+      <code>Booking Start</code> &lt;
+      <code>Booking End</code>
+    </div>
+
+    <h6 class="text-muted">Slot Creation Window</h6>
+    <div class="row mb-3">
+      <div class="col-md-6 mb-2">
+        <label class="form-label">Start <span class="text-danger">*</span></label>
+        <input name="slot_creation_start" type="datetime-local" class="form-control" required
+               value="{{ form.get('slot_creation_start') if form.get('slot_creation_start') is not none else (exam.slot_creation_start.strftime('%Y-%m-%dT%H:%M') if exam else '') }}">
+      </div>
+      <div class="col-md-6 mb-2">
+        <label class="form-label">End <span class="text-danger">*</span></label>
+        <input name="slot_creation_end" type="datetime-local" class="form-control" required
+               value="{{ form.get('slot_creation_end') if form.get('slot_creation_end') is not none else (exam.slot_creation_end.strftime('%Y-%m-%dT%H:%M') if exam else '') }}">
+      </div>
+    </div>
+
+    <h6 class="text-muted">Booking Window</h6>
+    <div class="row">
+      <div class="col-md-6 mb-2">
+        <label class="form-label">Start <span class="text-danger">*</span></label>
+        <input name="booking_start" type="datetime-local" class="form-control" required
+               value="{{ form.get('booking_start') if form.get('booking_start') is not none else (exam.booking_start.strftime('%Y-%m-%dT%H:%M') if exam else '') }}">
+      </div>
+      <div class="col-md-6 mb-2">
+        <label class="form-label">End <span class="text-danger">*</span></label>
+        <input name="booking_end" type="datetime-local" class="form-control" required
+               value="{{ form.get('booking_end') if form.get('booking_end') is not none else (exam.booking_end.strftime('%Y-%m-%dT%H:%M') if exam else '') }}">
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="d-flex gap-2 mb-5">
+  <button class="btn btn-primary btn-lg">
+    {% if exam %}Save Changes{% else %}Create Examination{% endif %}
+  </button>
+  <a href="{{ url_for('admin_examinations') }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+</div>
+
+</form>
+
+{% endblock %}

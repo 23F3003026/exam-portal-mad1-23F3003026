@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}All Slots{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">📅 All Examination Slots</h2>
+    <p class="text-muted small mb-0">Every slot across every examination. Reassign examiner if needed.</p>
+  </div>
+  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">← Dashboard</a>
+</div>
+
+{% if slots %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Examination</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Examiner</th>
+          <th>Seats</th>
+          <th>Status</th>
+          <th style="width: 28%">Reassign Examiner</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for slot in slots %}
+        <tr>
+          <td class="text-muted">#{{ slot.id }}</td>
+          <td>
+            <strong>{{ slot.examination.name }}</strong>
+            <div class="small text-muted">{{ slot.examination.course.code }}</div>
+          </td>
+          <td>{{ slot.date.strftime("%Y-%m-%d") }}</td>
+          <td class="small">
+            {{ slot.start_time.strftime("%H:%M") }} – {{ slot.end_time.strftime("%H:%M") }}
+          </td>
+          <td>{{ slot.examiner.name }}</td>
+          <td>
+            <span class="badge bg-{{ 'success' if slot.available_seats > 0 else 'secondary' }}">
+              {{ slot.available_seats }} / {{ slot.capacity }}
+            </span>
+          </td>
+          <td>
+            {% set sb = {'Available': 'success', 'Full': 'danger', 'Cancelled': 'secondary', 'Completed': 'dark'} %}
+            <span class="badge bg-{{ sb.get(slot.status, 'secondary') }}">{{ slot.status }}</span>
+          </td>
+          <td>
+            <form method="post"
+                  action="{{ url_for('admin_slot_reassign_examiner', slot_id=slot.id) }}"
+                  class="d-flex gap-1">
+              <select name="examiner_id" class="form-select form-select-sm" required>
+                {% for ex in examiners %}
+                  <option value="{{ ex.id }}" {% if ex.id == slot.examiner_id %}selected{% endif %}>
+                    {{ ex.name }}
+                  </option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-sm btn-outline-primary" type="submit">↻</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+  <div class="card-body text-center py-5">
+    <h4 class="text-muted">No slots in the system yet</h4>
+    <p class="text-muted">
+      Slots will appear here once examiners create them (M3).<br>
+      <strong>For now:</strong> use the "⚡ Seed Demo Data" button on the dashboard to create test slots.
+    </p>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">← Go to Dashboard</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

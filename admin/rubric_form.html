@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit Criterion" if rubric else "New Criterion" }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">
+      {% if rubric %}✏️ Edit Criterion{% else %}📋 New Criterion{% endif %}
+    </h2>
+    <p class="text-muted small mb-0">
+      For exam: <strong>{{ exam.name }}</strong>
+      &nbsp;·&nbsp; Course: <code>{{ exam.course.code }}</code>
+      &nbsp;·&nbsp; Exam Max Marks: <strong>{{ exam.max_marks }}</strong>
+    </p>
+  </div>
+  <a href="{{ url_for('admin_rubrics', exam_id=exam.id) }}" class="btn btn-outline-secondary">← Back to Rubrics</a>
+</div>
+
+<div class="row">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <form method="post">
+
+          <div class="mb-3">
+            <label class="form-label">Criterion Name <span class="text-danger">*</span></label>
+            <input name="criterion_name" class="form-control" required maxlength="150"
+                   value="{{ form.get('criterion_name') if form.get('criterion_name') is not none else (rubric.criterion_name if rubric else '') }}"
+                   placeholder="e.g. Communication Skills, Problem Analysis, Code Quality">
+            <div class="form-text">What aspect of the examination is being evaluated?</div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Maximum Marks <span class="text-danger">*</span></label>
+              <input name="max_marks" type="number" min="1" max="1000" class="form-control" required
+                     value="{{ form.get('max_marks') if form.get('max_marks') is not none else (rubric.max_marks if rubric else 25) }}">
+              <div class="form-text">How many marks can this criterion contribute?</div>
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Weightage (%) <span class="text-danger">*</span></label>
+              <input name="weightage" type="number" min="0.1" max="100" step="0.1" class="form-control" required
+                     value="{{ form.get('weightage') if form.get('weightage') is not none else (rubric.weightage if rubric else 25) }}">
+              <div class="form-text">Contribution to total (all criteria should sum to 100).</div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="3" maxlength="500"
+                      placeholder="Optional. What should the examiner look for?">{{ form.get('description') if form.get('description') is not none else (rubric.description if rubric else '') }}</textarea>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary">
+              {% if rubric %}Save Changes{% else %}Add Criterion{% endif %}
+            </button>
+            <a href="{{ url_for('admin_rubrics', exam_id=exam.id) }}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4 col-lg-6">
+    <div class="card bg-light border-0">
+      <div class="card-body">
+        <h6 class="text-muted">💡 Example Rubric</h6>
+        <table class="table table-sm mb-2">
+          <thead>
+            <tr><th>Criterion</th><th>Marks</th><th>Weight</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Communication</td><td>25</td><td>25%</td></tr>
+            <tr><td>Problem Analysis</td><td>40</td><td>40%</td></tr>
+            <tr><td>Code Quality</td><td>35</td><td>35%</td></tr>
+            <tr class="fw-bold"><td>Total</td><td>100</td><td>100%</td></tr>
+          </tbody>
+        </table>
+        <small class="text-muted">
+          Weightage is a percentage and must not exceed 100. You can add as many criteria as you like.
+        </small>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

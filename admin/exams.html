@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Examinations{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">📝 Examinations</h2>
+    <p class="text-muted small mb-0">Manage all examinations in the system.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary me-2">← Dashboard</a>
+    <a href="{{ url_for('admin_exam_new') }}" class="btn btn-primary">+ New Examination</a>
+  </div>
+</div>
+
+{% if exams %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Name</th>
+          <th>Course</th>
+          <th>Type</th>
+          <th>Duration</th>
+          <th>Max Marks</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exam in exams %}
+        <tr>
+          <td><strong>{{ exam.name }}</strong></td>
+          <td><code>{{ exam.course.code }}</code></td>
+          <td>{{ exam.exam_type }}</td>
+          <td>{{ exam.duration }} min</td>
+          <td>{{ exam.max_marks }}</td>
+          <td>
+            {% set badge = {
+              'Draft': 'secondary',
+              'Slot Creation': 'warning',
+              'Booking Open': 'info',
+              'Closed': 'dark',
+              'Completed': 'success'
+            } %}
+            <span class="badge bg-{{ badge.get(exam.status, 'secondary') }} text-dark">
+              {{ exam.status }}
+            </span>
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('admin_rubrics', exam_id=exam.id) }}"
+               class="btn btn-sm btn-outline-info">📋</a>
+            <a href="{{ url_for('admin_exam_edit', exam_id=exam.id) }}"
+               class="btn btn-sm btn-outline-primary">✏️</a>
+
+            <form method="post"
+                  action="{{ url_for('admin_exam_delete', exam_id=exam.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('Delete {{ exam.name }}? This cannot be undone.');">
+              <button class="btn btn-sm btn-outline-danger"
+                      {% if exam.slots %}disabled title="Has slots attached"{% endif %}>
+                🗑️
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+  <div class="card-body text-center py-5">
+    <h4 class="text-muted">No examinations yet</h4>
+    <p class="text-muted">Create your first examination to get started.</p>
+    <a href="{{ url_for('admin_exam_new') }}" class="btn btn-primary">+ Create Examination</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

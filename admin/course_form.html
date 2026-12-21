@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit Course" if course else "New Course" }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">
+      {% if course %}✏️ Edit Course{% else %}📚 New Course{% endif %}
+    </h2>
+    <p class="text-muted small mb-0">
+      {% if course %}
+        Updating: <code>{{ course.code }}</code>
+      {% else %}
+        Fill in the details to create a new course.
+      {% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('admin_courses') }}" class="btn btn-outline-secondary">← Back to Courses</a>
+</div>
+
+<div class="row">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <form method="post">
+
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Course Code <span class="text-danger">*</span></label>
+              <input name="code" class="form-control" required
+                     maxlength="30"
+                     value="{{ course.code if course else '' }}"
+                     placeholder="e.g. CS101">
+              <div class="form-text">Short unique code. Uppercase recommended.</div>
+            </div>
+            <div class="col-md-8 mb-3">
+              <label class="form-label">Course Name <span class="text-danger">*</span></label>
+              <input name="name" class="form-control" required
+                     maxlength="150"
+                     value="{{ course.name if course else '' }}"
+                     placeholder="e.g. Introduction to Computer Science">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="3"
+                      maxlength="1000"
+                      placeholder="Optional. What does this course cover?">{{ course.description if course else '' }}</textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+              <option value="Active"
+                {% if course and course.status == "Active" %}selected{% endif %}>
+                Active
+              </option>
+              <option value="Inactive"
+                {% if course and course.status == "Inactive" %}selected{% endif %}>
+                Inactive
+              </option>
+            </select>
+            <div class="form-text">Inactive courses are hidden from new exam creation.</div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary">
+              {% if course %}Save Changes{% else %}Create Course{% endif %}
+            </button>
+            <a href="{{ url_for('admin_courses') }}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4 col-lg-6">
+    <div class="card bg-light border-0">
+      <div class="card-body">
+        <h6 class="text-muted">💡 Tips</h6>
+        <ul class="small text-muted mb-0 ps-3">
+          <li><strong>Code</strong> must be unique (e.g. <code>CS101</code>).</li>
+          <li><strong>Name</strong> is displayed to students and examiners.</li>
+          <li><strong>Description</strong> appears on examination details.</li>
+          <li>You cannot delete a course that has exams attached.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

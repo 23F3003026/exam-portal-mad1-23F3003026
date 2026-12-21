@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit Slot" if slot else "Create Slot" }} — {{ exam.name }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">
+      {% if slot %}✏️ Edit Slot{% else %}📅 Create New Slot{% endif %}
+    </h2>
+    <p class="text-muted small mb-0">
+      For: <strong>{{ exam.name }}</strong>
+      &nbsp;·&nbsp; Course: <code>{{ exam.course.code }}</code>
+      &nbsp;·&nbsp; Max Marks: <strong>{{ exam.max_marks }}</strong>
+    </p>
+  </div>
+  <a href="{{ url_for('examiner_dashboard') }}" class="btn btn-outline-secondary">← Dashboard</a>
+</div>
+
+{% if slot %}
+  {% set booked_count = slot.bookings|selectattr("status", "equalto", "Booked")|list|length %}
+  <div class="alert alert-info small">
+    <strong>Editing slot #{{ slot.id }}</strong> —
+    Currently <strong>{{ booked_count }}</strong> student(s) booked.
+    Capacity cannot be set below {{ booked_count }}.
+  </div>
+{% else %}
+  <div class="alert alert-info small">
+    <strong>Slot Creation Window:</strong>
+    {{ exam.slot_creation_start.strftime("%Y-%m-%d %H:%M") }}
+    → {{ exam.slot_creation_end.strftime("%Y-%m-%d %H:%M") }}
+  </div>
+{% endif %}
+
+<div class="row">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <form method="post">
+
+          <div class="mb-3">
+            <label class="form-label">Date <span class="text-danger">*</span></label>
+            <input name="date" type="date" class="form-control" required
+                   value="{{ form.get('date') if form.get('date') is not none else (slot.date.strftime('%Y-%m-%d') if slot else '') }}">
+            <div class="form-text">Must not be in the past.</div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Start Time <span class="text-danger">*</span></label>
+              <input name="start_time" type="time" class="form-control" required
+                     value="{{ form.get('start_time') if form.get('start_time') is not none else (slot.start_time.strftime('%H:%M') if slot else '') }}">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">End Time <span class="text-danger">*</span></label>
+              <input name="end_time" type="time" class="form-control" required
+                     value="{{ form.get('end_time') if form.get('end_time') is not none else (slot.end_time.strftime('%H:%M') if slot else '') }}">
+              <div class="form-text">Must be after start time.</div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Maximum Student Capacity <span class="text-danger">*</span></label>
+            <input name="capacity" type="number" min="1" max="50" class="form-control" required
+                   value="{{ form.get('capacity') if form.get('capacity') is not none else (slot.capacity if slot else 5) }}">
+            <div class="form-text">1–50 students per slot.</div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn {{ 'btn-primary' if slot else 'btn-success' }}">
+              {% if slot %}Save Changes{% else %}Create Slot{% endif %}
+            </button>
+            <a href="{{ url_for('examiner_dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4 col-lg-6">
+    <div class="card bg-light border-0">
+      <div class="card-body">
+        <h6 class="text-muted">💡 Tips</h6>
+        <ul class="small text-muted mb-0 ps-3">
+          {% if slot %}
+            <li>You can reduce capacity down to the booked count (not below).</li>
+            <li>Editing is only allowed <strong>before</strong> the booking window opens.</li>
+          {% else %}
+            <li>Each slot holds up to <strong>50</strong> students.</li>
+            <li>Overlapping slots (same date, overlapping time) are blocked.</li>
+            <li>Once the booking window opens, slots lock.</li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

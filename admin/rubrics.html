@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Rubrics — {{ exam.name }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">📋 Rubrics</h2>
+    <p class="text-muted small mb-0">
+      For: <strong>{{ exam.name }}</strong>
+      &nbsp;·&nbsp; Course: <code>{{ exam.course.code }}</code>
+      &nbsp;·&nbsp; Max Marks: <strong>{{ exam.max_marks }}</strong>
+    </p>
+  </div>
+  <div>
+    <a href="{{ url_for('admin_examinations') }}" class="btn btn-outline-secondary me-2">← Examinations</a>
+    <a href="{{ url_for('admin_rubric_new', exam_id=exam.id) }}" class="btn btn-primary">+ Add Criterion</a>
+  </div>
+</div>
+
+<!-- ============ SUMMARY CARD ============ -->
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="card text-center shadow-sm">
+      <div class="card-body py-3">
+        <div class="text-muted small">Total Criteria</div>
+        <h3 class="mb-0">{{ rubrics|length }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center shadow-sm">
+      <div class="card-body py-3">
+        <div class="text-muted small">Total Max Marks</div>
+        <h3 class="mb-0">
+          {{ total_max }}
+          <span class="text-muted small">/ {{ exam.max_marks }}</span>
+        </h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center shadow-sm {% if total_weight != 100 %}border-warning{% endif %}">
+      <div class="card-body py-3">
+        <div class="text-muted small">Total Weightage</div>
+        <h3 class="mb-0 {% if total_weight == 100 %}text-success{% elif total_weight > 100 %}text-danger{% else %}text-warning{% endif %}">
+          {{ "%.1f"|format(total_weight) }}%
+        </h3>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ WARNINGS ============ -->
+{% if rubrics %}
+  {% if total_weight > 100 %}
+  <div class="alert alert-danger">
+    ⚠️ <strong>Total weightage is {{ "%.1f"|format(total_weight) }}%</strong> — exceeds 100% by
+    <strong>{{ "%.1f"|format(total_weight - 100) }}%</strong>. Please reduce some criteria.
+  </div>
+  {% elif total_weight < 100 %}
+  <div class="alert alert-warning">
+    ⚠️ <strong>Total weightage is {{ "%.1f"|format(total_weight) }}%</strong> — 
+    <strong>{{ "%.1f"|format(100 - total_weight) }}%</strong> remaining. You can add more criteria or increase existing weightages.
+  </div>
+  {% else %}
+  <div class="alert alert-success">
+    ✅ <strong>Total weightage is 100%</strong> — perfect. Students will be evaluated on all these criteria.
+  </div>
+  {% endif %}
+{% endif %}
+
+<!-- ============ RUBRIC TABLE ============ -->
+{% if rubrics %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th style="width: 30%">Criterion</th>
+          <th style="width: 12%" class="text-center">Max Marks</th>
+          <th style="width: 12%" class="text-center">Weightage</th>
+          <th>Description</th>
+          <th class="text-end" style="width: 15%">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rubrics %}
+        <tr>
+          <td><strong>{{ r.criterion_name }}</strong></td>
+          <td class="text-center">{{ r.max_marks }}</td>
+          <td class="text-center">
+            <span class="badge bg-primary">{{ "%.1f"|format(r.weightage) }}%</span>
+          </td>
+          <td class="text-muted small">{{ r.description or "—" }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('admin_rubric_edit', rubric_id=r.id) }}"
+               class="btn btn-sm btn-outline-primary">✏️</a>
+            <form method="post"
+                  action="{{ url_for('admin_rubric_delete', rubric_id=r.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('Delete criterion \'{{ r.criterion_name }}\'?');">
+              <button class="btn btn-sm btn-outline-danger">🗑️</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="table-light">
+        <tr>
+          <th>Total</th>
+          <th class="text-center">{{ total_max }}</th>
+          <th class="text-center">{{ "%.1f"|format(total_weight) }}%</th>
+          <th colspan="2"></th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+  <div class="card-body text-center py-5">
+    <h4 class="text-muted">No rubrics defined yet</h4>
+    <p class="text-muted">
+      Add evaluation criteria to help examiners score students consistently.<br>
+      <small>Example: "Communication" 25 marks, "Technical Depth" 50 marks, "Presentation" 25 marks.</small>
+    </p>
+    <a href="{{ url_for('admin_rubric_new', exam_id=exam.id) }}" class="btn btn-primary">+ Add First Criterion</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

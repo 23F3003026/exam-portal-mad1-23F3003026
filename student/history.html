@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}My History{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">📜 My Booking History</h2>
+    <p class="text-muted small mb-0">All your examination bookings, past and present.</p>
+  </div>
+  <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary">← Dashboard</a>
+</div>
+
+<!-- ============ FILTER BUTTONS ============ -->
+<div class="mb-3">
+  <a href="{{ url_for('student_history') }}"
+     class="btn btn-sm {{ 'btn-primary' if not status_filter else 'btn-outline-primary' }}">
+    All ({{ counts.all }})
+  </a>
+  <a href="{{ url_for('student_history', status='Booked') }}"
+     class="btn btn-sm {{ 'btn-success' if status_filter == 'Booked' else 'btn-outline-success' }}">
+    Booked ({{ counts.Booked }})
+  </a>
+  <a href="{{ url_for('student_history', status='Completed') }}"
+     class="btn btn-sm {{ 'btn-dark' if status_filter == 'Completed' else 'btn-outline-dark' }}">
+    Completed ({{ counts.Completed }})
+  </a>
+  <a href="{{ url_for('student_history', status='Cancelled') }}"
+     class="btn btn-sm {{ 'btn-secondary' if status_filter == 'Cancelled' else 'btn-outline-secondary' }}">
+    Cancelled ({{ counts.Cancelled }})
+  </a>
+</div>
+
+<!-- ============ BOOKINGS ============ -->
+{% if bookings %}
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Examination</th>
+          <th>Slot</th>
+          <th>Examiner</th>
+          <th>Booked On</th>
+          <th>Status</th>
+          <th>Result</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        {% set exam = b.slot.examination %}
+        <tr>
+          <td>
+            <strong>{{ exam.name }}</strong>
+            <div class="small text-muted">{{ exam.course.code }}</div>
+          </td>
+          <td class="small">
+            {{ b.slot.date.strftime("%Y-%m-%d") }}
+            <div class="text-muted">{{ b.slot.start_time.strftime("%H:%M") }}–{{ b.slot.end_time.strftime("%H:%M") }}</div>
+          </td>
+          <td>{{ b.slot.examiner.name }}</td>
+          <td class="small text-muted">{{ b.booking_date.strftime("%Y-%m-%d %H:%M") }}</td>
+          <td>
+            {% set bb = {'Booked': 'success', 'Cancelled': 'secondary', 'Completed': 'dark'} %}
+            <span class="badge bg-{{ bb.get(b.status, 'secondary') }}">{{ b.status }}</span>
+          </td>
+          <td>
+            {% if b.evaluation and b.evaluation.published %}
+              <span class="badge bg-success">{{ b.evaluation.marks }} / {{ exam.max_marks }}</span>
+            {% elif b.evaluation %}
+              <span class="text-muted small">Not published</span>
+            {% elif b.status == "Completed" %}
+              <span class="text-muted small">Pending evaluation</span>
+            {% else %}
+              <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('student_exam_detail', exam_id=exam.id) }}"
+               class="btn btn-sm btn-outline-primary">View Exam</a>
+            {% if b.status == "Booked" and now <= exam.booking_end %}
+              <form method="post" action="{{ url_for('cancel_booking', booking_id=b.id) }}"
+                    class="d-inline"
+                    onsubmit="return confirm('Cancel this booking?');">
+                <button class="btn btn-sm btn-outline-danger">Cancel</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+  <div class="card-body text-center py-5 text-muted">
+    <h4>No bookings{% if status_filter %} in this category{% endif %}</h4>
+    <p class="mb-3">
+      {% if status_filter %}
+        Try a different filter, or browse exams to book one.
+      {% else %}
+        You haven't booked any slots yet.
+      {% endif %}
+    </p>
+    <a href="{{ url_for('student_exams') }}" class="btn btn-primary">Browse Examinations</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

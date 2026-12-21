@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+
+<!-- ============ HEADER + MANAGE COURSES BUTTON ============ -->
+<div class="d-flex gap-2 flex-wrap">
+  <a href="{{ url_for('admin_search') }}" class="btn btn-outline-dark">
+    🔍 Search
+  </a>
+  <a href="{{ url_for('admin_courses') }}" class="btn btn-primary">
+    📚 Courses
+  </a>
+  <a href="{{ url_for('admin_examinations') }}" class="btn btn-success">
+    📝 Exams
+  </a>
+  <a href="{{ url_for('admin_slots') }}" class="btn btn-outline-info">
+    📅 Slots
+  </a>
+  <a href="{{ url_for('admin_bookings') }}" class="btn btn-outline-warning">
+    🎫 Bookings
+  </a>
+</div>
+
+<!-- ============ STAT CARDS ============ -->
+<div class="row g-3 mb-4">
+  <div class="col-md-2 col-sm-4">
+    <div class="card text-center shadow-sm stat-card">
+      <div class="card-body">
+        <div class="text-muted small">Courses</div>
+        <h3 class="mb-0">{{ stats.courses }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-4">
+    <div class="card text-center shadow-sm stat-card">
+      <div class="card-body">
+        <div class="text-muted small">Examinations</div>
+        <h3 class="mb-0">{{ stats.examinations }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-4">
+    <div class="card text-center shadow-sm stat-card">
+      <div class="card-body">
+        <div class="text-muted small">Examiners</div>
+        <h3 class="mb-0">{{ stats.examiners }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-4">
+    <div class="card text-center shadow-sm stat-card">
+      <div class="card-body">
+        <div class="text-muted small">Students</div>
+        <h3 class="mb-0">{{ stats.students }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-4">
+    <div class="card text-center shadow-sm stat-card">
+      <div class="card-body">
+        <div class="text-muted small">Slots</div>
+        <h3 class="mb-0">{{ stats.slots }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-4">
+    <div class="card text-center shadow-sm stat-card">
+      <div class="card-body">
+        <div class="text-muted small">Bookings</div>
+        <h3 class="mb-0">{{ stats.bookings }}</h3>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- ============ CHARTS ============ -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header bg-primary text-white">
+        <strong>📊 Bookings by Examination</strong>
+      </div>
+      <div class="card-body">
+        <div style="height: 280px;">
+          <canvas id="chartBookings"></canvas>
+        </div>
+        <p class="text-muted small mb-0 mt-2" id="chartBookingsEmpty"
+           style="display: none;">No bookings yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header bg-success text-white">
+        <strong>📊 Examiner Workload (Slots Created)</strong>
+      </div>
+      <div class="card-body">
+        <div style="height: 280px;">
+          <canvas id="chartWorkload"></canvas>
+        </div>
+        <p class="text-muted small mb-0 mt-2" id="chartWorkloadEmpty"
+           style="display: none;">No examiner slots yet.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DEV SEED HELPER ============ -->
+<div class="alert alert-light border d-flex justify-content-between align-items-center">
+  <div>
+    <strong>⚡ Demo Data Helper</strong>
+    <span class="small text-muted">— Click to seed 3 slots + 2 bookings for the latest exam (temporary, for testing).</span>
+  </div>
+  <form method="post" action="{{ url_for('admin_dev_seed') }}" class="d-inline">
+    <button class="btn btn-sm btn-outline-secondary"
+            onclick="return confirm('Seed demo slots and bookings?');">
+      ⚡ Seed Demo Data
+    </button>
+  </form>
+</div>
+
+<!-- ============ PENDING EXAMINERS ============ -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-warning text-dark">
+    <strong>⏳ Pending Examiner Approvals ({{ pending_examiners|length }})</strong>
+  </div>
+  <div class="card-body p-0">
+    {% if pending_examiners %}
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Registered</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ex in pending_examiners %}
+        <tr>
+          <td>{{ ex.name }}</td>
+          <td>{{ ex.email }}</td>
+          <td>{{ ex.department or "—" }}</td>
+          <td class="small text-muted">{{ ex.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('approve_examiner', user_id=ex.id) }}" class="d-inline">
+              <button class="btn btn-sm btn-success">✅ Approve</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted text-center py-3 mb-0">No pending examiners.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ============ ALL EXAMINERS ============ -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-dark text-white">
+    <strong>👨‍🏫 All Approved Examiners ({{ all_examiners|length }})</strong>
+  </div>
+  <div class="card-body p-0">
+    {% if all_examiners %}
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ex in all_examiners %}
+        <tr>
+          <td>{{ ex.name }}</td>
+          <td>{{ ex.email }}</td>
+          <td>{{ ex.department or "—" }}</td>
+          <td>
+            {% if ex.active %}
+              <span class="badge bg-success">Active</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            {% if ex.active %}
+              <form method="post" action="{{ url_for('deactivate_examiner', user_id=ex.id) }}" class="d-inline"
+                    onsubmit="return confirm('Deactivate {{ ex.name }}?');">
+                <button class="btn btn-sm btn-outline-danger">Deactivate</button>
+              </form>
+            {% else %}
+              <form method="post" action="{{ url_for('reactivate_examiner', user_id=ex.id) }}" class="d-inline">
+                <button class="btn btn-sm btn-outline-success">Reactivate</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted text-center py-3 mb-0">No approved examiners yet.</p>
+    {% endif %}
+  </div>
+</div>
+<!-- Chart.js from CDN — visualization only, no core logic -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  // Fetch data from Flask APIs and render charts
+  Promise.all([
+    fetch("{{ url_for('api_bookings_by_exam') }}").then(r => r.json()),
+    fetch("{{ url_for('api_examiner_workload') }}").then(r => r.json()),
+  ]).then(([bookingsData, workloadData]) => {
+
+    // ===== Chart 1: Bookings by Exam =====
+    const bookingsCanvas = document.getElementById('chartBookings');
+    if (bookingsData.labels.length === 0) {
+      bookingsCanvas.style.display = 'none';
+      document.getElementById('chartBookingsEmpty').style.display = 'block';
+    } else {
+      new Chart(bookingsCanvas, {
+        type: 'bar',
+        data: {
+          labels: bookingsData.labels,
+          datasets: [{
+            label: 'Bookings',
+            data: bookingsData.data,
+            backgroundColor: 'rgba(13, 110, 253, 0.7)',
+            borderColor: 'rgba(13, 110, 253, 1)',
+            borderWidth: 1,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    }
+
+    // ===== Chart 2: Examiner Workload =====
+    const workloadCanvas = document.getElementById('chartWorkload');
+    if (workloadData.labels.length === 0) {
+      workloadCanvas.style.display = 'none';
+      document.getElementById('chartWorkloadEmpty').style.display = 'block';
+    } else {
+      new Chart(workloadCanvas, {
+        type: 'bar',
+        data: {
+          labels: workloadData.labels,
+          datasets: [{
+            label: 'Slots',
+            data: workloadData.data,
+            backgroundColor: 'rgba(25, 135, 84, 0.7)',
+            borderColor: 'rgba(25, 135, 84, 1)',
+            borderWidth: 1,
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Courses{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">🛠️ Admin Dashboard</h2>
+    <div>
+      <a href="{{ url_for('admin_courses') }}" class="btn btn-primary">📚 Manage Courses</a>
+    </div>
+</div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary me-2">← Dashboard</a>
+    <a href="{{ url_for('admin_course_new') }}" class="btn btn-primary">+ New Course</a>
+  </div>
+</div>
+
+{% if courses %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th style="width: 12%">Code</th>
+          <th style="width: 30%">Name</th>
+          <th>Description</th>
+          <th style="width: 10%">Status</th>
+          <th style="width: 10%">Exams</th>
+          <th class="text-end" style="width: 15%">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for course in courses %}
+        <tr>
+          <td><code class="fw-bold">{{ course.code }}</code></td>
+          <td>{{ course.name }}</td>
+          <td class="text-muted small">
+            {{ course.description or "—" }}
+          </td>
+          <td>
+            {% if course.status == "Active" %}
+              <span class="badge bg-success">Active</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge bg-info text-dark">
+              {{ course.examinations|length }}
+            </span>
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('admin_course_edit', course_id=course.id) }}"
+               class="btn btn-sm btn-outline-primary">✏️ Edit</a>
+
+            <form method="post"
+                  action="{{ url_for('admin_course_delete', course_id=course.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('Delete {{ course.code }}? This cannot be undone.');">
+              <button class="btn btn-sm btn-outline-danger"
+                      {% if course.examinations %}disabled title="Has exams attached"{% endif %}>
+                🗑️
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+  <div class="card-body text-center py-5">
+    <h4 class="text-muted">No courses yet</h4>
+    <p class="text-muted">Create your first course to get started.</p>
+    <a href="{{ url_for('admin_course_new') }}" class="btn btn-primary">+ Create Course</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

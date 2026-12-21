@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Browse Examinations{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">🔍 Browse Examinations</h2>
+    <p class="text-muted small mb-0">Search and filter available examinations.</p>
+  </div>
+  <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary">← Dashboard</a>
+</div>
+
+<!-- ============ FILTER FORM ============ -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small">Search</label>
+        <input name="q" class="form-control" value="{{ q }}"
+               placeholder="Exam name, course code, or course name">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Exam Type</label>
+        <select name="type" class="form-select">
+          <option value="">All Types</option>
+          {% for t in ["Viva", "Practical", "Project Demo", "Assessment"] %}
+            <option value="{{ t }}" {% if exam_type == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All Status</option>
+          {% for s in ["Booking Open", "Closed", "Completed"] %}
+            <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-primary w-100">🔍 Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ RESULTS ============ -->
+{% if exams %}
+<div class="card shadow-sm">
+  <div class="card-header bg-dark text-white">
+    <strong>{{ exams|length }} examination{{ "s" if exams|length != 1 }} found</strong>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Examination</th>
+          <th>Course</th>
+          <th>Type</th>
+          <th>Marks</th>
+          <th>Booking Window</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exam in exams %}
+        <tr>
+          <td><strong>{{ exam.name }}</strong></td>
+          <td><code>{{ exam.course.code }}</code></td>
+          <td>{{ exam.exam_type }}</td>
+          <td>{{ exam.max_marks }}</td>
+          <td class="small text-muted">
+            {{ exam.booking_start.strftime("%b %d, %H:%M") }}
+            → {{ exam.booking_end.strftime("%b %d, %H:%M") }}
+          </td>
+          <td>
+            {% set sb = {
+              'Booking Open': 'info',
+              'Closed': 'dark',
+              'Completed': 'success'
+            } %}
+            <span class="badge bg-{{ sb.get(exam.status, 'secondary') }} {% if exam.status == 'Booking Open' %}text-dark{% endif %}">
+              {{ exam.status }}
+            </span>
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('student_exam_detail', exam_id=exam.id) }}"
+               class="btn btn-sm btn-outline-primary">View Details →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+  <div class="card-body text-center py-5 text-muted">
+    <h4>No examinations found</h4>
+    <p>
+      {% if q or exam_type or status_filter %}
+        Try clearing filters or searching something else.
+      {% else %}
+        No exams are currently visible to students.
+      {% endif %}
+    </p>
+    {% if q or exam_type or status_filter %}
+      <a href="{{ url_for('student_exams') }}" class="btn btn-outline-secondary">Clear Filters</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

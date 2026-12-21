@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}All Bookings{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">🎫 All Bookings</h2>
+    <p class="text-muted small mb-0">Every student booking across all examinations. Reschedule if needed.</p>
+  </div>
+  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">← Dashboard</a>
+</div>
+
+{% if bookings %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Student</th>
+          <th>Examination</th>
+          <th>Current Slot</th>
+          <th>Booked On</th>
+          <th>Status</th>
+          <th style="width: 28%">Reschedule</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for booking in bookings %}
+        <tr>
+          <td class="text-muted">#{{ booking.id }}</td>
+          <td>
+            <strong>{{ booking.student.name }}</strong>
+            <div class="small text-muted">{{ booking.student.email }}</div>
+          </td>
+          <td>
+            {{ booking.slot.examination.name }}
+            <div class="small text-muted">{{ booking.slot.examination.course.code }}</div>
+          </td>
+          <td class="small">
+            {{ booking.slot.date.strftime("%Y-%m-%d") }}
+            {{ booking.slot.start_time.strftime("%H:%M") }}
+            <div class="text-muted">👨‍🏫 {{ booking.slot.examiner.name }}</div>
+          </td>
+          <td class="small text-muted">{{ booking.booking_date.strftime("%Y-%m-%d %H:%M") }}</td>
+          <td>
+            {% set bb = {'Booked': 'success', 'Cancelled': 'secondary', 'Completed': 'dark'} %}
+            <span class="badge bg-{{ bb.get(booking.status, 'secondary') }}">{{ booking.status }}</span>
+          </td>
+          <td>
+            {% if booking.status == "Booked" %}
+              <form method="post"
+                    action="{{ url_for('admin_reschedule_booking', booking_id=booking.id) }}"
+                    class="d-flex gap-1">
+                <select name="slot_id" class="form-select form-select-sm" required>
+                  <option value="">— pick slot —</option>
+                  {% for s in all_slots if s.examination_id == booking.slot.examination_id and s.id != booking.slot.id %}
+                    <option value="{{ s.id }}">
+                      {{ s.date.strftime("%Y-%m-%d") }} {{ s.start_time.strftime("%H:%M") }}
+                      — {{ s.examiner.name }} ({{ s.available_seats }} free)
+                    </option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-sm btn-outline-primary" type="submit">→</button>
+              </form>
+            {% else %}
+              <span class="text-muted small">Not reschedulable</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+  <div class="card-body text-center py-5">
+    <h4 class="text-muted">No bookings yet</h4>
+    <p class="text-muted">
+      Bookings will appear here once students book slots (M4).<br>
+      <strong>For now:</strong> use the "⚡ Seed Demo Data" button on the dashboard to create test bookings.
+    </p>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">← Go to Dashboard</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
